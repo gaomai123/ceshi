@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>民谣集聊天室</title>
+<style>
+body, html {
+  margin:0; padding:0; height:100%; font-family:"Microsoft YaHei",sans-serif;
+  background: url('background.jpg') no-repeat center center fixed;
+  background-size: cover;
+}
+.app {display:flex; flex-direction:column; height:100%; max-width:480px; margin:0 auto; background: rgba(255,255,255,0.05); border-radius:10px; overflow:hidden;}
+header {display:flex; align-items:center; padding:10px; background: rgba(201,79,61,0.85); color:white; backdrop-filter: blur(6px);}
+header img {width:80px; height:80px; margin-right:12px;}
+header .title {flex:1; text-align:center; font-size:18px;}
+#messages {flex:1; padding:10px; overflow-y:auto;}
+.message {margin-bottom:10px; display:flex; align-items:flex-start;}
+.message.user {justify-content:flex-end;}
+.message .bubble {padding:8px 12px; border-radius:12px; max-width:70%; background: rgba(255,228,196,0.6); color:#5A3E36; backdrop-filter: blur(4px);}
+.message.user .bubble {background:#a62a2a; color:#fff;}
+.message .avatar {width:32px; height:32px; border-radius:50%; margin:0 8px; background:#FF8C00; color:white; display:flex; justify-content:center; align-items:center; font-weight:bold;}
+footer {padding:5px; background: rgba(255,218,185,0.5); backdrop-filter: blur(6px); display:flex; flex-direction:column;}
+footer input {width:100%; padding:8px; border-radius:20px; border:1px solid #ccc; margin-bottom:5px;}
+footer button {width:100%; padding:8px; border:none; border-radius:20px; background:#a62a2a; color:white; cursor:pointer;}
+#loveText {text-align:center; margin-top:5px; color:#a62a2a; font-weight:bold;}
+nav {display:flex; justify-content:space-around; background: rgba(255,218,185,0.5); padding:8px 0; font-weight:bold;}
+nav .tab {flex:1; text-align:center; color:#C94F3D;}
+nav .tab.active {background:#C94F3D; color:white; border-radius:12px; margin:0 4px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="logo.png" alt="Logo">
+    <div class="title">主大厅</div>
+  </header>
+
+  <div id="messages"></div>
+
+  <footer>
+    <input type="text" id="messageInput" placeholder="写下你的故事或歌声…">
+    <button id="sendBtn">发送</button>
+    <div id="loveText">爱在民谣集</div>
+  </footer>
+
+  <nav>
+    <div class="tab active">大厅</div>
+    <div class="tab">发现</div>
+    <div class="tab">推荐</div>
+    <div class="tab">我的</div>
+  </nav>
+</div>
+
+<script>
+const ws = new WebSocket('wss://hack.chat/chat-ws');
+const messagesDiv = document.getElementById('messages');
+const input = document.getElementById('messageInput');
+const sendBtn = document.getElementById('sendBtn');
+const nick = '用户'+Math.floor(Math.random()*1000);
+const channel = 'minyaoji'; // 你可自定义频道名
+
+// 连接并加入房间
+ws.onopen = () => {
+  ws.send(JSON.stringify({cmd:'join', channel: channel, nick:nick}));
+};
+
+// 接收消息
+ws.onmessage = (e) => {
+  const data = JSON.parse(e.data);
+  if(data.cmd === 'chat'){
+    const div = document.createElement('div');
+    div.className = data.nick===nick ? 'message user' : 'message';
+    div.innerHTML = `<div class="avatar">${data.nick[0]}</div>
+                     <div class="bubble">${data.nick}: ${data.text}</div>`;
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+};
+
+// 发送消息
+sendBtn.onclick = () => {
+  const text = input.value.trim();
+  if(!text) return;
+  ws.send(JSON.stringify({cmd:'chat', text:text}));
+  input.value='';
+};
+
+input.addEventListener('keypress', e=>{
+  if(e.key==='Enter') sendBtn.click();
+});
+
+// Tab 切换
+document.querySelectorAll('.nav-bar .tab, nav .tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('nav .tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
